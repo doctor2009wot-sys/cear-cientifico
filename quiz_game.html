@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUIZ ARENA</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --accent: #f0e040;
+    --accent2: #ff4d6d;
+    --accent3: #4dffa6;
+    --text: #f0f0f0;
+    --text-muted: #6b6b80;
+    --border: #2a2a3a;
+    --correct: #4dffa6;
+    --wrong: #ff4d6d;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 30% 20%, rgba(240,224,64,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(77,255,166,0.05) 0%, transparent 50%);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 680px;
+    padding: 20px;
+  }
+
+  /* ===== SCREEN MANAGEMENT ===== */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ===== HOME SCREEN ===== */
+  .home-header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--accent);
+    color: #000;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+
+  .home-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(72px, 15vw, 120px);
+    letter-spacing: 6px;
+    line-height: 0.9;
+    background: linear-gradient(135deg, #f0f0f0 0%, #f0e040 60%, #ff4d6d 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+    animation: titlePulse 3s ease-in-out infinite;
+  }
+
+  @keyframes titlePulse {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.1); }
+  }
+
+  .home-subtitle {
+    color: var(--text-muted);
+    font-size: 16px;
+    font-weight: 300;
+    letter-spacing: 1px;
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .category-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .category-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .category-card[data-cat="geral"]::before { background: linear-gradient(135deg, rgba(240,224,64,0.1), transparent); }
+  .category-card[data-cat="ciencia"]::before { background: linear-gradient(135deg, rgba(77,255,166,0.1), transparent); }
+  .category-card[data-cat="historia"]::before { background: linear-gradient(135deg, rgba(255,77,109,0.1), transparent); }
+  .category-card[data-cat="tech"]::before { background: linear-gradient(135deg, rgba(100,180,255,0.1), transparent); }
+
+  .category-card:hover::before { opacity: 1; }
+  .category-card:hover { border-color: rgba(240,224,64,0.4); transform: translateY(-2px); }
+  .category-card.selected { border-color: var(--accent); box-shadow: 0 0 20px rgba(240,224,64,0.2); }
+  .category-card.selected::before { opacity: 1; }
+
+  .cat-icon { font-size: 28px; margin-bottom: 10px; display: block; }
+  .cat-name { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .cat-count { color: var(--text-muted); font-size: 12px; }
+
+  .difficulty-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .diff-btn {
+    flex: 1;
+    padding: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .diff-btn:hover { border-color: var(--accent2); }
+  .diff-btn.selected { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+
+  .start-btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius);
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .start-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.2);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(240,224,64,0.4); }
+  .start-btn:hover::after { transform: translateX(100%); }
+  .start-btn:active { transform: translateY(0); }
+
+  /* ===== GAME SCREEN ===== */
+  .game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .q-counter {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+  }
+
+  .score-display {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 100px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .score-display .star { color: var(--accent); }
+
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .timer-circle {
+    width: 48px;
+    height: 48px;
+    position: relative;
+  }
+
+  .timer-circle svg {
+    transform: rotate(-90deg);
+    width: 48px;
+    height: 48px;
+  }
+
+  .timer-circle .bg-ring { fill: none; stroke: var(--border); stroke-width: 4; }
+  .timer-circle .prog-ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 113;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear, stroke 0.3s;
+  }
+
+  .timer-number {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+  }
+
+  /* Progress bar */
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 100px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 100px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Question */
+  .question-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .q-number-tag {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .question-text {
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  /* Options */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .option-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    line-height: 1.3;
+  }
+
+  .option-letter {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--text-muted);
+    min-width: 20px;
+    transition: color 0.2s;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: rgba(240,224,64,0.5);
+    background: var(--surface2);
+    transform: translateY(-1px);
+  }
+
+  .option-btn:hover:not(:disabled) .option-letter { color: var(--accent); }
+
+  .option-btn.correct {
+    border-color: var(--correct);
+    background: rgba(77,255,166,0.1);
+    animation: correctPop 0.4s ease;
+  }
+
+  .option-btn.correct .option-letter { color: var(--correct); }
+
+  .option-btn.wrong {
+    border-color: var(--wrong);
+    background: rgba(255,77,109,0.1);
+    animation: wrongShake 0.4s ease;
+  }
+
+  .option-btn.wrong .option-letter { color: var(--wrong); }
+
+  @keyframes correctPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes wrongShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .feedback-bar {
+    height: 48px;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.3s;
+    margin-bottom: 12px;
+  }
+
+  .feedback-bar.show { opacity: 1; }
+  .feedback-bar.correct-fb { background: rgba(77,255,166,0.15); color: var(--correct); border: 1px solid rgba(77,255,166,0.3); }
+  .feedback-bar.wrong-fb { background: rgba(255,77,109,0.15); color: var(--wrong); border: 1px solid rgba(255,77,109,0.3); }
+
+  .skip-hint {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .skip-hint.show { opacity: 1; }
+
+  /* ===== RESULT SCREEN ===== */
+  .result-screen {
+    text-align: center;
+  }
+
+  .result-badge {
+    font-size: 72px;
+    margin-bottom: 16px;
+    display: block;
+    animation: badgeBounce 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  }
+
+  @keyframes badgeBounce {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .result-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+  }
+
+  .result-subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 40px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 12px;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 40px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .star-rating {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 32px;
+    font-size: 32px;
+  }
+
+  .star-rating span {
+    opacity: 0;
+    animation: starIn 0.3s ease forwards;
+  }
+
+  .star-rating span:nth-child(1) { animation-delay: 0.1s; }
+  .star-rating span:nth-child(2) { animation-delay: 0.25s; }
+  .star-rating span:nth-child(3) { animation-delay: 0.4s; }
+  .star-rating span:nth-child(4) { animation-delay: 0.55s; }
+  .star-rating span:nth-child(5) { animation-delay: 0.7s; }
+
+  @keyframes starIn {
+    0% { opacity: 0; transform: scale(0) rotate(-30deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .btn-secondary {
+    flex: 1;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .btn-primary {
+    flex: 1;
+    padding: 16px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius);
+    color: #000;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(240,224,64,0.3); }
+
+  /* Confetti */
+  .confetti-wrap {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+    overflow: hidden;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    top: -20px;
+    animation: confettiFall linear forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HOME SCREEN -->
+  <div class="screen active" id="screen-home">
+    <div class="home-header">
+      <div class="badge">⚡ Desafio Mental</div>
+      <h1 class="home-title">QUIZ<br>ARENA</h1>
+      <p class="home-subtitle">Teste seus conhecimentos em 10 perguntas</p>
+    </div>
+
+    <p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;">Categoria</p>
+    <div class="category-grid">
+      <div class="category-card selected" data-cat="geral" onclick="selectCategory(this)">
+        <span class="cat-icon">🌍</span>
+        <div class="cat-name">Geral</div>
+        <div class="cat-count">Cultura geral</div>
+      </div>
+      <div class="category-card" data-cat="ciencia" onclick="selectCategory(this)">
+        <span class="cat-icon">🔬</span>
+        <div class="cat-name">Ciência</div>
+        <div class="cat-count">Física, bio, química</div>
+      </div>
+      <div class="category-card" data-cat="historia" onclick="selectCategory(this)">
+  <span class="cat-icon">🏛️</span>
+  <div class="cat-name">História</div>
+  <div class="cat-count">Passado e presente</div>
+</div>
+      
+      </div>
+      <div class="category-card" data-cat="tech" onclick="selectCategory(this)">
+        <span class="cat-icon">💻</span>
+        <div class="cat-name">Tecnologia</div>
+        <div class="cat-count">Inovação e digital</div>
+      </div>
+    </div>
+
+    <p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;">Dificuldade</p>
+    <div class="difficulty-row">
+      <button class="diff-btn selected" data-diff="facil" onclick="selectDiff(this)">Fácil</button>
+      <button class="diff-btn" data-diff="medio" onclick="selectDiff(this)">Médio</button>
+      <button class="diff-btn" data-diff="dificil" onclick="selectDiff(this)">Difícil</button>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">INICIAR DESAFIO →</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="screen-game">
+    <div class="game-header">
+      <div class="q-counter" id="q-counter">PERGUNTA 1/10</div>
+      <div class="score-display">
+        <span class="star">★</span>
+        <span id="score-val">0</span>
+      </div>
+      <div class="timer-wrap">
+        <div class="timer-circle">
+          <svg viewBox="0 0 38 38">
+            <circle class="bg-ring" cx="19" cy="19" r="18"/>
+            <circle class="prog-ring" id="timer-ring" cx="19" cy="19" r="18"/>
+          </svg>
+          <div class="timer-number" id="timer-num">15</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:10%"></div>
+    </div>
+
+    <div class="question-box">
+      <div class="q-number-tag" id="q-tag">PERGUNTA 01</div>
+      <div class="question-text" id="question-text">Carregando pergunta...</div>
+    </div>
+
+    <div class="options-grid" id="options-grid"></div>
+
+    <div class="feedback-bar" id="feedback-bar"></div>
+    <div class="skip-hint" id="skip-hint">Clique em qualquer lugar para continuar</div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="screen" id="screen-result">
+    <div class="result-screen">
+      <span class="result-badge" id="result-emoji">🏆</span>
+      <h2 class="result-title" id="result-title">INCRÍVEL!</h2>
+      <p class="result-subtitle" id="result-subtitle">Você arrasou no quiz!</p>
+
+      <div class="star-rating" id="star-rating"></div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-score">0</div>
+          <div class="stat-label">Pontos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-correct">0</div>
+          <div class="stat-label">Acertos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-time">0s</div>
+          <div class="stat-label">Tempo médio</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="goHome()">← Menu</button>
+        <button class="btn-primary" onclick="startGame()">Jogar Novamente</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<script>
+// ===== QUESTION DATABASE =====
+const allQuestions = {
+  cidadania: {
+  facil: [
+    { q: "O que é democracia?", opts: ["Governo de um rei","Governo do povo","Governo militar","Governo religioso"], a: 1 },
+    { q: "Qual é o principal direito de um cidadão?", opts: ["Mandar no governo","Participar da sociedade","Ignorar leis","Ser rico"], a: 1 },
+    { q: "O voto no Brasil é:", opts: ["Opcional para todos","Obrigatório para maiores de 18","Proibido","Apenas para políticos"], a: 1 },
+    { q: "Quem escolhe os governantes em uma democracia?", opts: ["Os militares","O povo","Os juízes","Os empresários"], a: 1 },
+    { q: "O que significa cidadania?", opts: ["Ter dinheiro","Ser famoso","Ter direitos e deveres","Ser político"], a: 2 }
+   ],
+
+  medio: [
+    { q: "Em que ano o Brasil se tornou uma república?", opts: ["1822","1889","1964","1988"], a: 1 },
+    { q: "O que garante a Constituição?", opts: ["Apenas leis militares","Direitos e deveres dos cidadãos","Riqueza","Eleições estrangeiras"], a: 1 },
+    { q: "Qual é a função do voto?", opts: ["Escolher representantes","Ganhar dinheiro","Evitar leis","Controlar empresas"], a: 0 },
+    { q: "O que foi a ditadura militar no Brasil?", opts: ["Período democrático","Governo autoritário","Governo religioso","Período sem leis"], a: 1 },
+    { q: "Qual documento garante direitos no Brasil?", opts: ["Código Penal","Constituição Federal","Lei da Escola","Carteira de trabalho"], a: 1 }
+   ],
+
+  dificil: [
+    { q: "Em que ano foi promulgada a Constituição atual do Brasil?", opts: ["1967","1988","1990","2000"], a: 1 },
+    { q: "O que é Estado Democrático de Direito?", opts: ["Governo sem leis","Poder absoluto","Governo baseado em leis e direitos","Governo militar"], a: 2 },
+    { q: "Qual movimento lutou pelo fim da ditadura no Brasil?", opts: ["Diretas Já","Revolução Industrial","Independência","Era Vargas"], a: 0 },
+    { q: "Qual é o papel do Congresso Nacional?", opts: ["Executar leis","Criar leis","Julgar crimes","Comandar o exército"], a: 1 },
+    { q: "O que são direitos humanos?", opts: ["Privilégios políticos","Direitos básicos de todas as pessoas","Leis militares","Regras econômicas"], a: 1 }
+   ]
+  },
+  geral: {
+    facil: [
+      { q: "Qual é a capital do Brasil?", opts: ["São Paulo","Rio de Janeiro","Brasília","Salvador"], a: 2 },
+      { q: "Quantos estados tem o Brasil?", opts: ["24","25","26","27"], a: 2 },
+      { q: "Qual é o maior planeta do sistema solar?", opts: ["Saturno","Marte","Júpiter","Netuno"], a: 2 },
+      { q: "Em qual continente fica o Egito?", opts: ["Ásia","Europa","África","América"], a: 2 },
+      { q: "Quantos jogadores tem um time de futebol?", opts: ["9","10","11","12"], a: 2 },
+      { q: "Qual é o idioma oficial do Brasil?", opts: ["Espanhol","Português","Inglês","Italiano"], a: 1 },
+      { q: "Qual animal é símbolo do WWF (World Wildlife Fund)?", opts: ["Tigre","Leão","Panda","Urso"], a: 2 },
+      { q: "Quantos lados tem um hexágono?", opts: ["5","6","7","8"], a: 1 },
+      { q: "Qual é a montanha mais alta do mundo?", opts: ["K2","Monte Rosa","Everest","Aconcágua"], a: 2 },
+      { q: "Qual é o maior país do mundo em área?", opts: ["China","EUA","Canadá","Rússia"], a: 3 },
+    ],
+    medio: [
+      { q: "Qual elemento químico tem símbolo 'Au'?", opts: ["Prata","Ouro","Alumínio","Arsênio"], a: 1 },
+      { q: "Em que ano o Brasil foi descoberto pelos portugueses?", opts: ["1492","1498","1500","1502"], a: 2 },
+      { q: "Quem pintou a Mona Lisa?", opts: ["Michelangelo","Rafael","Da Vinci","Botticelli"], a: 2 },
+      { q: "Qual é o rio mais longo do mundo?", opts: ["Rio Nilo","Rio Amazonas","Rio Yangtzé","Rio Mississipi"], a: 0 },
+      { q: "Quantos ossos tem o corpo humano adulto?", opts: ["196","206","216","226"], a: 1 },
+      { q: "Qual é o menor país do mundo?", opts: ["Mônaco","Nauru","San Marino","Vaticano"], a: 3 },
+      { q: "Qual planeta é chamado de 'Planeta Vermelho'?", opts: ["Vênus","Marte","Júpiter","Saturno"], a: 1 },
+      { q: "Em que ano a Segunda Guerra Mundial terminou?", opts: ["1943","1944","1945","1946"], a: 2 },
+      { q: "Qual é o metal mais abundante na crosta terrestre?", opts: ["Ferro","Alumínio","Cobre","Zinco"], a: 1 },
+      { q: "Quem escreveu Dom Casmurro?", opts: ["José de Alencar","Eça de Queirós","Machado de Assis","Lima Barreto"], a: 2 },
+    ],
+    dificil: [
+      { q: "Qual é a capital da Mongólia?", opts: ["Ulaan Baator","Ulaanbaatar","Hovd","Darkhan"], a: 1 },
+      { q: "Qual é o número atômico do Ouro?", opts: ["75","78","79","80"], a: 2 },
+      { q: "Em que século foi fundada a Universidade de Bolonha?", opts: ["IX","X","XI","XII"], a: 2 },
+      { q: "Qual é o nome do processo pelo qual plantas produzem alimento?", opts: ["Fotossíntese","Quimiossíntese","Respiração","Catálise"], a: 0 },
+      { q: "Quem foi o primeiro presidente do Brasil republicano?", opts: ["Getúlio Vargas","Ruy Barbosa","Deodoro da Fonseca","Floriano Peixoto"], a: 2 },
+      { q: "Qual país produziu a vacina contra a poliomielite pela primeira vez?", opts: ["França","URSS","Alemanha","EUA"], a: 3 },
+      { q: "Quantos ossos tem um recém-nascido humano?", opts: ["206","270","300","350"], a: 1 },
+      { q: "Qual é o ponto de fusão do tungstênio?", opts: ["1800°C","2500°C","3422°C","4000°C"], a: 2 },
+      { q: "Qual filósofo escreveu 'A República'?", opts: ["Sócrates","Aristóteles","Platão","Cícero"], a: 2 },
+      { q: "Em que país fica o Machu Picchu?", opts: ["Chile","Bolívia","Peru","Colômbia"], a: 2 },
+    ]
+  },
+  ciencia: {
+    facil: [
+      { q: "Qual gás as plantas absorvem para fazer fotossíntese?", opts: ["Oxigênio","Hidrogênio","Dióxido de Carbono","Nitrogênio"], a: 2 },
+      { q: "Quantos planetas tem o sistema solar?", opts: ["7","8","9","10"], a: 1 },
+      { q: "O que é H₂O?", opts: ["Sal","Água","Álcool","Ácido"], a: 1 },
+      { q: "Qual é a unidade de medida de temperatura no SI?", opts: ["Celsius","Fahrenheit","Kelvin","Rankine"], a: 2 },
+      { q: "De que é feito o vidro?", opts: ["Plástico","Areia (sílica)","Pedra","Argila"], a: 1 },
+      { q: "Qual é a velocidade da luz no vácuo?", opts: ["200.000 km/s","300.000 km/s","400.000 km/s","150.000 km/s"], a: 1 },
+      { q: "O que estuda a Astronomia?", opts: ["Oceanos","Corpos celestes","Insetos","Fungos"], a: 1 },
+      { q: "Qual é o órgão que bombeia o sangue no corpo humano?", opts: ["Pulmão","Fígado","Coração","Rim"], a: 2 },
+      { q: "Quantos cromossomos têm as células humanas normais?", opts: ["23","46","48","44"], a: 1 },
+      { q: "O que é DNA?", opts: ["Proteína","Vitamina","Ácido Desoxirribonucleico","Hormônio"], a: 2 },
+    ],
+    medio: [
+      { q: "Qual é a lei de Newton que fala sobre inércia?", opts: ["1ª Lei","2ª Lei","3ª Lei","Lei Zero"], a: 0 },
+      { q: "O que significa 'pH'?", opts: ["Potencial Hidrogeniônico","Pressão Hidrostática","Peso Hormonal","Potência Hídrica"], a: 0 },
+      { q: "Qual é a partícula subatômica com carga positiva?", opts: ["Elétron","Nêutron","Próton","Fóton"], a: 2 },
+      { q: "Qual vitamina é produzida pelo corpo humano com exposição solar?", opts: ["Vitamina A","Vitamina B12","Vitamina C","Vitamina D"], a: 3 },
+      { q: "O que é a mitose?", opts: ["Divisão celular","Síntese de proteína","Fotossíntese","Respiração celular"], a: 0 },
+      { q: "Qual é o elemento mais abundante no universo?", opts: ["Oxigênio","Carbono","Hélio","Hidrogênio"], a: 3 },
+      { q: "Qual é a fórmula da Teoria da Relatividade de Einstein?", opts: ["F=ma","E=mc²","PV=nRT","V=IR"], a: 1 },
+      { q: "O que é um neutrino?", opts: ["Um tipo de bactéria","Uma partícula subatômica","Um tipo de neurônio","Uma onda sonora"], a: 1 },
+      { q: "Qual é a função dos ribossomos?", opts: ["Respiração celular","Síntese de proteínas","Divisão celular","Fotossíntese"], a: 1 },
+      { q: "Qual elemento químico tem símbolo 'Fe'?", opts: ["Flúor","Ferro","Fósforo","Frâncio"], a: 1 },
+    ],
+    dificil: [
+      { q: "Qual é o princípio da incerteza de Heisenberg?", opts: ["Energia e massa são equivalentes","Não se pode medir posição e momentum simultaneamente com precisão","A luz é uma partícula e uma onda","Todo corpo em repouso tende a ficar em repouso"], a: 1 },
+      { q: "O que é a constante de Planck?", opts: ["6.626×10⁻³⁴ J·s","6.022×10²³ mol⁻¹","9.8 m/s²","3×10⁸ m/s"], a: 0 },
+      { q: "Qual é o número de Avogadro?", opts: ["6.022×10²³","6.022×10²²","6.022×10²⁴","6.022×10²⁵"], a: 0 },
+      { q: "O que é a segunda lei da termodinâmica?", opts: ["Energia total é constante","Entropia de um sistema isolado aumenta","F=ma","E=mc²"], a: 1 },
+      { q: "Qual grupo sanguíneo é doador universal?", opts: ["A","B","AB","O negativo"], a: 3 },
+      { q: "O que é um quasar?", opts: ["Tipo de estrela","Núcleo galáctico ativo extremamente luminoso","Buraco negro","Nebulosa"], a: 1 },
+      { q: "Qual foi o primeiro elemento criado artificialmente?", opts: ["Plutônio","Amerício","Tecnécio","Nêptuno"], a: 2 },
+      { q: "O que é a constante de Boltzmann?", opts: ["1.38×10⁻²³ J/K","8.31 J/mol·K","6.67×10⁻¹¹ Nm²/kg²","9×10⁹ Nm²/C²"], a: 0 },
+      { q: "Qual é o período de meia-vida do Carbono-14?", opts: ["1.000 anos","5.730 anos","10.000 anos","50.000 anos"], a: 1 },
+      { q: "O que é a Dualidade Onda-Partícula?", opts: ["Matéria e energia são iguais","Partículas subatômicas têm propriedades de onda e partícula","Átomos são indivisíveis","O vácuo não existe"], a: 1 },
+    ]
+  },
+  historia: {
+    facil: [
+      { q: "Em que ano o Brasil se tornou independente de Portugal?", opts: ["1800","1808","1822","1850"], a: 2 },
+      { q: "Quem proclamou a Independência do Brasil?", opts: ["D. João VI","D. Pedro I","José Bonifácio","Tiradentes"], a: 1 },
+      { q: "Qual foi o primeiro país a usar a bomba atômica em guerra?", opts: ["URSS","Alemanha","EUA","Reino Unido"], a: 2 },
+      { q: "Em que ano começou a Primeira Guerra Mundial?", opts: ["1910","1912","1914","1916"], a: 2 },
+      { q: "Quem foi o líder nazista da Alemanha?", opts: ["Mussolini","Hitler","Franco","Stalin"], a: 1 },
+      { q: "Qual civilização construiu as pirâmides de Gizé?", opts: ["Romanos","Gregos","Egípcios","Persas"], a: 2 },
+      { q: "Quando começou a Segunda Guerra Mundial?", opts: ["1937","1938","1939","1940"], a: 2 },
+      { q: "Quem descobriu a América?", opts: ["Pedro Álvares Cabral","Vasco da Gama","Cristóvão Colombo","Fernão de Magalhães"], a: 2 },
+      { q: "Qual foi a Revolução que derrubou o czar russo?", opts: ["Revolução Francesa","Revolução Industrial","Revolução Russa","Revolução Americana"], a: 2 },
+      { q: "Em que cidade foi assassinado Franz Ferdinand?", opts: ["Viena","Sarajevo","Berlim","Praga"], a: 1 },
+    ],
+    medio: [
+      { q: "Quem foi o primeiro imperador romano?", opts: ["Júlio César","Augusto","Nero","Calígula"], a: 1 },
+      { q: "Em que ano caiu o Muro de Berlim?", opts: ["1987","1988","1989","1990"], a: 2 },
+      { q: "Qual foi o nome do navio que afundou em 1912?", opts: ["Lusitânia","Titanic","Britannic","Olympic"], a: 1 },
+      { q: "Quem liderou a marcha pela independência da Índia?", opts: ["Nehru","Jinnah","Gandhi","Bose"], a: 2 },
+      { q: "Em que ano a URSS se dissolveu?", opts: ["1989","1990","1991","1992"], a: 2 },
+      { q: "Qual foi a primeira nação a conceder voto às mulheres?", opts: ["EUA","Austrália","Nova Zelândia","Reino Unido"], a: 2 },
+      { q: "Quem foi o último faraó do Egito antigo?", opts: ["Cleópatra VII","Ramsés II","Tutancâmon","Akhenaton"], a: 0 },
+      { q: "Em que país ocorreu a Revolução Francesa?", opts: ["Inglaterra","França","Espanha","Itália"], a: 1 },
+      { q: "Qual foi a duração da Guerra dos Cem Anos?", opts: ["90 anos","100 anos","116 anos","150 anos"], a: 2 },
+      { q: "Quem foi o fundador do Império Mongol?", opts: ["Kublai Khan","Tamerlão","Genghis Khan","Batu Khan"], a: 2 },
+    ],
+    dificil: [
+      { q: "Em que ano foi a Batalha de Maratona?", opts: ["490 a.C.","480 a.C.","470 a.C.","500 a.C."], a: 0 },
+      { q: "Qual foi o tratado que encerrou a Primeira Guerra Mundial?", opts: ["Tratado de Paris","Tratado de Versalhes","Tratado de Roma","Tratado de Berlim"], a: 1 },
+      { q: "Quem foi o primeiro Shogun do Japão?", opts: ["Oda Nobunaga","Minamoto no Yoritomo","Tokugawa Ieyasu","Toyotomi Hideyoshi"], a: 1 },
+      { q: "Em que ano foi fundado o Sacro Império Romano-Germânico?", opts: ["800","900","962","1000"], a: 2 },
+      { q: "Qual foi o nome da operação de invasão da Normandia em 1944?", opts: ["Operação Barbarossa","Operação Overlord","Operação Torch","Operação Market Garden"], a: 1 },
+      { q: "Quem foi o primeiro presidente dos EUA?", opts: ["John Adams","Thomas Jefferson","Benjamin Franklin","George Washington"], a: 3 },
+      { q: "Em que ano foi a Batalha de Waterloo?", opts: ["1813","1814","1815","1816"], a: 2 },
+      { q: "Qual dinastia construiu a Grande Muralha da China?", opts: ["Han","Tang","Ming","Qin"], a: 3 },
+      { q: "Quem escreveu 'A Arte da Guerra'?", opts: ["Confúcio","Sun Tzu","Lao Tsé","Mencio"], a: 1 },
+      { q: "Em que ano os vikings chegaram à América do Norte?", opts: ["900","1000","1100","1200"], a: 1 },
+    ]
+  },
+  tech: {
+    facil: [
+      { q: "O que significa 'CPU'?", opts: ["Control Processing Unit","Central Processing Unit","Computer Power Unit","Core Processing Utility"], a: 1 },
+      { q: "Qual empresa criou o sistema operacional Windows?", opts: ["Apple","Google","Microsoft","IBM"], a: 2 },
+      { q: "O que significa 'WWW'?", opts: ["World Wide Web","World Web Wired","Wide World Web","Web World Wide"], a: 0 },
+      { q: "Qual linguagem de programação é usada para estilizar páginas web?", opts: ["HTML","JavaScript","CSS","Python"], a: 2 },
+      { q: "Quem fundou a Apple?", opts: ["Bill Gates","Steve Jobs","Mark Zuckerberg","Jeff Bezos"], a: 1 },
+      { q: "O que é um 'byte'?", opts: ["4 bits","8 bits","16 bits","32 bits"], a: 1 },
+      { q: "Qual sistema operacional é desenvolvido pela Apple para iPhones?", opts: ["Android","Windows","iOS","HarmonyOS"], a: 2 },
+      { q: "O que significa 'HTTP'?", opts: ["HyperText Transfer Protocol","High Transfer Text Protocol","HyperText Transport Protocol","High Text Transfer Protocol"], a: 0 },
+      { q: "Qual empresa desenvolve o Android?", opts: ["Apple","Microsoft","Google","Samsung"], a: 2 },
+      { q: "O que é um 'algoritmo'?", opts: ["Um tipo de vírus","Uma sequência de instruções para resolver um problema","Um hardware de computador","Um protocolo de rede"], a: 1 },
+    ],
+    medio: [
+      { q: "O que significa 'API'?", opts: ["Application Programming Interface","Advanced Protocol Interface","Application Process Integration","Automatic Program Interface"], a: 0 },
+      { q: "Qual linguagem de programação é mais associada ao desenvolvimento web front-end?", opts: ["Python","Java","JavaScript","C++"], a: 2 },
+      { q: "O que é 'Machine Learning'?", opts: ["Programação de robôs","IA que aprende com dados","Redes de computadores","Segurança cibernética"], a: 1 },
+      { q: "Qual protocolo é usado para envio de e-mails?", opts: ["HTTP","FTP","SMTP","SSH"], a: 2 },
+      { q: "O que é 'open source'?", opts: ["Software pago","Software com código-fonte aberto","Hardware aberto","Rede pública"], a: 1 },
+      { q: "Quem criou o Linux?", opts: ["Bill Gates","Steve Jobs","Linus Torvalds","Dennis Ritchie"], a: 2 },
+      { q: "O que é 'blockchain'?", opts: ["Um tipo de processador","Um banco de dados distribuído imutável","Uma linguagem de programação","Um protocolo de internet"], a: 1 },
+      { q: "O que significa 'RAM'?", opts: ["Random Access Memory","Read Access Memory","Rapid Array Memory","Remote Access Module"], a: 0 },
+      { q: "Qual empresa criou o chip M1?", opts: ["Intel","AMD","Qualcomm","Apple"], a: 3 },
+      { q: "O que é 'cloud computing'?", opts: ["Computação em tempo real","Computação em nuvem (servidores remotos)","Computação quântica","Computação gráfica"], a: 1 },
+    ],
+    dificil: [
+      { q: "O que é uma 'promise' em JavaScript?", opts: ["Uma função síncrona","Um objeto que representa operação assíncrona","Um tipo de variável","Um protocolo de rede"], a: 1 },
+      { q: "Qual é a complexidade temporal do algoritmo QuickSort no pior caso?", opts: ["O(n)","O(n log n)","O(n²)","O(log n)"], a: 2 },
+      { q: "O que é 'garbage collection' em programação?", opts: ["Limpeza de cache","Gerenciamento automático de memória","Compressão de arquivos","Desfragmentação de disco"], a: 1 },
+      { q: "Qual modelo de rede define as camadas OSI?", opts: ["5 camadas","7 camadas","8 camadas","4 camadas"], a: 1 },
+      { q: "O que é 'idempotência' em APIs?", opts: ["Segurança de dados","Operação que produz o mesmo resultado independente de repetições","Compressão de dados","Criptografia de dados"], a: 1 },
+      { q: "Qual é a base do sistema binário?", opts: ["Base 2","Base 8","Base 10","Base 16"], a: 0 },
+      { q: "O que é 'SOLID' em programação orientada a objetos?", opts: ["Um algoritmo","Princípios de design de software","Um padrão de banco de dados","Um protocolo de segurança"], a: 1 },
+      { q: "O que é 'latência' em redes?", opts: ["Velocidade de transferência","Tempo de atraso na comunicação","Largura de banda","Capacidade de armazenamento"], a: 1 },
+      { q: "Qual estrutura de dados usa LIFO (Last In, First Out)?", opts: ["Fila","Pilha","Lista ligada","Árvore"], a: 1 },
+      { q: "O que é 'memoização' em programação?", opts: ["Documentação de código","Técnica de otimização que armazena resultados de funções","Compressão de código","Tipo de variável"], a: 1 },
+    ]
+  }
+};
+
+// ===== STATE =====
+let state = {
+  category: 'geral',
+  difficulty: 'facil',
+  questions: [],
+  current: 0,
+  score: 0,
+  correct: 0,
+  timeTaken: [],
+  timerInterval: null,
+  timeLeft: 15,
+  answered: false,
+  totalTime: 15,
+  startTime: null
+};
+
+const LETTERS = ['A','B','C','D'];
+
+// ===== UI HELPERS =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function selectCategory(el) {
+  document.querySelectorAll('.category-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.category = el.dataset.cat;
+}
+
+function selectDiff(el) {
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.difficulty = el.dataset.diff;
+}
+
+// ===== GAME LOGIC =====
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  const pool = allQuestions[state.category][state.difficulty];
+  state.questions = shuffle(pool).slice(0, 10);
+  state.current = 0;
+  state.score = 0;
+  state.correct = 0;
+  state.timeTaken = [];
+  showScreen('game');
+  loadQuestion();
+}
+
+function loadQuestion() {
+  state.answered = false;
+  state.startTime = Date.now();
+  const q = state.questions[state.current];
+  const total = state.questions.length;
+
+  // Update header
+  document.getElementById('q-counter').textContent = `PERGUNTA ${state.current + 1}/${total}`;
+  document.getElementById('score-val').textContent = state.score;
+  document.getElementById('q-tag').textContent = `PERGUNTA ${String(state.current + 1).padStart(2, '0')}`;
+  document.getElementById('question-text').textContent = q.q;
+
+  // Progress
+  const pct = ((state.current + 1) / total) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  // Options
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${LETTERS[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => answer(i, btn, q.a);
+    grid.appendChild(btn);
+  });
+
+  // Feedback
+  const fb = document.getElementById('feedback-bar');
+  fb.className = 'feedback-bar';
+  fb.textContent = '';
+  document.getElementById('skip-hint').className = 'skip-hint';
+
+  // Timer
+  clearInterval(state.timerInterval);
+  state.timeLeft = state.totalTime;
+  updateTimer(state.timeLeft);
+
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    updateTimer(state.timeLeft);
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerInterval);
+      if (!state.answered) timeOut();
+    }
+  }, 1000);
+}
+
+function updateTimer(t) {
+  const ring = document.getElementById('timer-ring');
+  const num = document.getElementById('timer-num');
+  const circumference = 113;
+  const offset = circumference - (t / state.totalTime) * circumference;
+  ring.style.strokeDashoffset = offset;
+
+  if (t > 8) ring.style.stroke = 'var(--accent)';
+  else if (t > 4) ring.style.stroke = '#ff9f43';
+  else ring.style.stroke = 'var(--wrong)';
+
+  num.textContent = t;
+}
+
+function answer(idx, btn, correct) {
+  if (state.answered) return;
+  state.answered = true;
+  clearInterval(state.timerInterval);
+
+  const elapsed = (Date.now() - state.startTime) / 1000;
+  state.timeTaken.push(elapsed);
+
+  const buttons = document.querySelectorAll('.option-btn');
+  buttons.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback-bar');
+
+  if (idx === correct) {
+    btn.classList.add('correct');
+    const timeBonus = Math.max(0, Math.round(state.timeLeft * 10));
+    const pts = 100 + timeBonus;
+    state.score += pts;
+    state.correct++;
+    fb.className = 'feedback-bar correct-fb show';
+    fb.textContent = `✓ Correto! +${pts} pontos`;
+    buttons[correct].classList.add('correct');
+  } else {
+    btn.classList.add('wrong');
+    buttons[correct].classList.add('correct');
+    fb.className = 'feedback-bar wrong-fb show';
+    fb.textContent = `✗ Errado! A resposta era ${LETTERS[correct]}`;
+  }
+
+  document.getElementById('score-val').textContent = state.score;
+
+  const hint = document.getElementById('skip-hint');
+  hint.className = 'skip-hint show';
+
+  setTimeout(() => {
+    document.body.onclick = advance;
+  }, 300);
+}
+
+function timeOut() {
+  state.answered = true;
+  const q = state.questions[state.current];
+  const elapsed = state.totalTime;
+  state.timeTaken.push(elapsed);
+
+  const buttons = document.querySelectorAll('.option-btn');
+  buttons.forEach(b => b.disabled = true);
+  buttons[q.a].classList.add('correct');
+
+  const fb = document.getElementById('feedback-bar');
+  fb.className = 'feedback-bar wrong-fb show';
+  fb.textContent = `⏱ Tempo esgotado! A resposta era ${LETTERS[q.a]}`;
+
+  const hint = document.getElementById('skip-hint');
+  hint.className = 'skip-hint show';
+
+  setTimeout(() => {
+    document.body.onclick = advance;
+  }, 300);
+}
+
+function advance() {
+  document.body.onclick = null;
+  state.current++;
+  if (state.current >= state.questions.length) {
+    endGame();
+  } else {
+    loadQuestion();
+  }
+}
+
+function endGame() {
+  clearInterval(state.timerInterval);
+  const pct = state.correct / state.questions.length;
+  const avgTime = state.timeTaken.reduce((a, b) => a + b, 0) / state.timeTaken.length;
+
+  let emoji, title, subtitle;
+  if (pct >= 0.9) { emoji = '🏆'; title = 'LENDÁRIO!'; subtitle = 'Você é incrível! Quase perfeito!'; }
+  else if (pct >= 0.7) { emoji = '🎯'; title = 'EXCELENTE!'; subtitle = 'Ótimo desempenho! Continue assim!'; }
+  else if (pct >= 0.5) { emoji = '👍'; title = 'BOM JOGO!'; subtitle = 'Você saiu na frente! Continue praticando!'; }
+  else { emoji = '📚'; title = 'ESTUDE MAIS!'; subtitle = 'Cada erro é uma chance de aprender!'; }
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-subtitle').textContent = subtitle;
+  document.getElementById('stat-score').textContent = state.score;
+  document.getElementById('stat-correct').textContent = `${state.correct}/${state.questions.length}`;
+  document.getElementById('stat-time').textContent = avgTime.toFixed(1) + 's';
+
+  // Stars
+  const stars = Math.ceil(pct * 5);
+  const starEl = document.getElementById('star-rating');
+  starEl.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('span');
+    s.textContent = i < stars ? '⭐' : '☆';
+    starEl.appendChild(s);
+  }
+
+  showScreen('result');
+
+  if (pct >= 0.7) spawnConfetti();
+}
+
+function goHome() {
+  clearInterval(state.timerInterval);
+  document.body.onclick = null;
+  document.getElementById('confetti-wrap').innerHTML = '';
+  showScreen('home');
+}
+
+// ===== CONFETTI =====
+function spawnConfetti() {
+  const wrap = document.getElementById('confetti-wrap');
+  wrap.innerHTML = '';
+  const colors = ['#f0e040','#ff4d6d','#4dffa6','#60a5fa','#f472b6','#fb923c'];
+  const shapes = ['■','●','▲','◆','★'];
+
+  for (let i = 0; i < 80; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + 'vw';
+    piece.style.color = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.fontSize = (8 + Math.random() * 12) + 'px';
+    piece.textContent = shapes[Math.floor(Math.random() * shapes.length)];
+    const dur = 1.5 + Math.random() * 2.5;
+    piece.style.animationDuration = dur + 's';
+    piece.style.animationDelay = Math.random() * 1.5 + 's';
+    wrap.appendChild(piece);
+  }
+}
+</script>
+</body>
+</html>
